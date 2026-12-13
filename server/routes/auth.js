@@ -2,7 +2,7 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import { body, validationResult } from 'express-validator';
 import User from '../models/User.js';
-import { auth } from '../middleware/auth.js';
+import { auth, authorize } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -10,8 +10,8 @@ const router = express.Router();
 // TEMPORARY ROUTES FOR DEVELOPMENT - REMOVE IN PRODUCTION
 // =============================================
 
-// Create user
-router.post('/create-user', async (req, res) => {
+// Create user (administrator only)
+router.post('/create-user', auth, authorize('admin'), async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
     
@@ -37,8 +37,8 @@ router.post('/create-user', async (req, res) => {
   }
 });
 
-// Delete user by email
-router.delete('/delete-user/:email', async (req, res) => {
+// Delete user by email (administrator only)
+router.delete('/delete-user/:email', auth, authorize('admin'), async (req, res) => {
   try {
     const { email } = req.params;
     const user = await User.findOneAndDelete({ email });
@@ -53,8 +53,8 @@ router.delete('/delete-user/:email', async (req, res) => {
   }
 });
 
-// Update user role
-router.put('/update-user-role/:email', async (req, res) => {
+// Update user role (administrator only)
+router.put('/update-user-role/:email', auth, authorize('admin'), async (req, res) => {
   try {
     const { email } = req.params;
     const { role } = req.body;
@@ -83,8 +83,8 @@ router.put('/update-user-role/:email', async (req, res) => {
   }
 });
 
-// Get all users (for debugging)
-router.get('/all-users', async (req, res) => {
+// Get all users (for debugging; administrator only)
+router.get('/all-users', auth, authorize('admin'), async (req, res) => {
   try {
     const users = await User.find().select('-password');
     res.json(users);
