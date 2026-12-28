@@ -1,65 +1,40 @@
 import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
-import User from './models/User.js';
 import dotenv from 'dotenv';
+import User from './models/User.js';
+import { buildSeedAdminConfig } from './utils/seedConfig.js';
 
 dotenv.config();
 
-const users = [
-  {
-    name: 'Admin User',
-    email: 'admin@ticketsystem.com',
-    password: 'admin123',
-    role: 'admin'
-  },
-  {
-    name: 'Support Agent 1',
-    email: 'agent1@ticketsystem.com',
-    password: 'agent123',
-    role: 'support_agent'
-  },
-  {
-    name: 'Support Agent 2',
-    email: 'agent2@ticketsystem.com',
-    password: 'agent123',
-    role: 'support_agent'
-  },
-  {
-    name: 'Regular User 1',
-    email: 'user1@ticketsystem.com',
-    password: 'user123',
-    role: 'user'
-  },
-  {
-    name: 'Regular User 2',
-    email: 'user2@ticketsystem.com',
-    password: 'user123',
-    role: 'user'
-  }
-];
-
-const seedUsers = async () => {
+async function seedUsers() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/ticketing_system');
-    console.log('Connected to MongoDB');
+    const admin = buildSeedAdminConfig(process.env);
 
-    // Clear existing users
-    await User.deleteMany({});
-    console.log('Cleared existing users');
-
-    // Create new users
-    for (const userData of users) {
-      const user = new User(userData);
-      await user.save();
-      console.log(`Created user: ${user.email}`);
+    if (!process.env.MONGODB_URI) {
+      throw new Error('MONGODB_URI is required');
     }
 
-    console.log('User seeding completed!');
-    process.exit(0);
+    await mongoose.connect(process.env.MONGODB_URI);
+
+    const existingUser = await User.findOne({
+      email: admin.email
+    });
+
+    if (existingUser) {
+      console.log('Admin account already exists. No changes made.');
+      return;
+    }
+
+    await new User(admin).save();
+
+    console.log('Admin account created successfully.');
   } catch (error) {
-    console.error('Error seeding users:', error);
-    process.exit(1);
+    console.error('User seeding failed:', error.message);
+    process.exitCode = 1;
+  } finally {
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.disconnect();
+    }
   }
-};
+}
 
 seedUsers();
